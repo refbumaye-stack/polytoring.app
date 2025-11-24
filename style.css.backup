@@ -1,0 +1,507 @@
+:root {
+    --bg-color: #0b1120;
+    /* Very dark blue/slate */
+    --card-bg: rgba(30, 41, 59, 0.5);
+    --card-border: rgba(148, 163, 184, 0.1);
+    --text-primary: #f1f5f9;
+    --text-secondary: #94a3b8;
+    --accent-color: #3b82f6;
+    /* Blue */
+    --accent-hover: #2563eb;
+    --danger-color: #ef4444;
+    /* Red for sells/news */
+    --error-color: #ef4444;
+    /* Alias for negative ticker changes */
+    --success-color: #22c55e;
+    /* Green for buys */
+    --ticker-bg: #1e1e1e;
+    --ticker-red: #dc2626;
+
+    --font-main: 'Inter', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    background-color: var(--bg-color);
+    color: var(--text-primary);
+    font-family: var(--font-main);
+    height: 100vh;
+    overflow: hidden;
+    /* Prevent body scroll, use inner scrolling */
+    display: flex;
+    flex-direction: column;
+}
+
+.app-container {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: 20px;
+    padding-bottom: 100px;
+    /* Space for footer */
+    position: relative;
+}
+
+header {
+    text-align: center;
+    margin-bottom: 20px;
+}
+
+header h1 {
+    font-size: 3rem;
+    font-weight: 800;
+    letter-spacing: -0.05em;
+    background: linear-gradient(to right, #fff, #94a3b8);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-transform: uppercase;
+    text-shadow: 0 0 30px rgba(59, 130, 246, 0.3);
+    margin-bottom: 0.5rem;
+}
+
+.grid-container {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 24px;
+    flex: 1;
+    min-height: 0;
+    /* Important for scrolling inside grid items */
+}
+
+.window-card {
+    background: rgba(15, 23, 42, 0.6);
+    border: 1px solid rgba(148, 163, 184, 0.1);
+    border-radius: 16px;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+    transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.window-card:hover {
+    border-color: rgba(148, 163, 184, 0.3);
+    box-shadow: 0 12px 40px 0 rgba(0, 0, 0, 0.4);
+}
+
+.window-header {
+    padding: 16px;
+    border-bottom: 1px solid var(--card-border);
+    background: rgba(15, 23, 42, 0.6);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.header-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: 1;
+}
+
+.window-header h2 {
+    font-size: 1.2rem;
+    font-weight: 700;
+    margin: 0;
+    letter-spacing: 0.05em;
+    color: var(--text-primary);
+}
+
+.controls {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.filter-buttons {
+    display: flex;
+    gap: 8px;
+}
+
+.filter-btn {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: var(--text-secondary);
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-family: var(--font-mono);
+    font-weight: 500;
+}
+
+.filter-btn:hover,
+.filter-btn.active {
+    background: var(--accent-color);
+    color: white;
+    border-color: var(--accent-color);
+    box-shadow: 0 0 15px rgba(59, 130, 246, 0.4);
+}
+
+#trade-search {
+    background: rgba(0, 0, 0, 0.3);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: white;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 0.8rem;
+    width: 100%;
+    max-width: 250px;
+    outline: none;
+    transition: all 0.2s ease;
+}
+
+#trade-search:focus {
+    border-color: var(--accent-color);
+    background: rgba(0, 0, 0, 0.5);
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+}
+
+.window-content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0;
+}
+
+/* Scrollbar Styling */
+.window-content::-webkit-scrollbar {
+    width: 6px;
+}
+
+.window-content::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.window-content::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 3px;
+}
+
+.window-content::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+/* List Items */
+.trade-item,
+.rage-item {
+    padding: 10px 16px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    animation: slideIn 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    transition: background-color 0.2s ease;
+}
+
+.trade-item:hover,
+.rage-item:hover {
+    background: rgba(255, 255, 255, 0.04);
+}
+
+@keyframes slideIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.trade-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.market-name {
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: var(--text-primary);
+}
+
+.user-info {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    display: flex;
+    gap: 6px;
+    align-items: center;
+}
+
+.trade-amount {
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-size: 1rem;
+}
+
+justify-content: center;
+color: var(--text-secondary);
+font-style: italic;
+height: 100%;
+opacity: 0.7;
+}
+
+.empty-state p {
+    font-size: 1.1rem;
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    0% {
+        opacity: 0.5;
+    }
+
+    50% {
+        opacity: 1;
+    }
+
+    100% {
+        opacity: 0.5;
+    }
+}
+
+/* Footer Ticker */
+.news-ticker-container {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    background: #000;
+    border-top: 2px solid var(--ticker-red);
+    display: flex;
+    flex-direction: column;
+    z-index: 100;
+}
+
+.ticker-row {
+    display: flex;
+    height: 30px;
+    align-items: center;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    overflow: hidden;
+}
+
+.ticker-row:last-child {
+    border-bottom: none;
+}
+
+.ticker-label {
+    background: var(--ticker-red);
+    color: white;
+    font-weight: 800;
+    padding: 0 12px;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    min-width: 100px;
+    justify-content: center;
+}
+
+#ticker-crypto .ticker-label {
+    background: #0f172a;
+    color: var(--accent-color);
+}
+
+#ticker-sports .ticker-label {
+    background: #0f172a;
+    color: var(--success-color);
+}
+
+.ticker-content-wrapper {
+    flex: 1;
+    overflow: hidden;
+    position: relative;
+    white-space: nowrap;
+}
+
+.ticker-content {
+    display: inline-block;
+    padding-left: 100%;
+    animation: ticker 30s linear infinite;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    color: #e2e8f0;
+}
+
+@keyframes ticker {
+    0% {
+        transform: translate3d(0, 0, 0);
+    }
+
+    100% {
+        transform: translate3d(-100%, 0, 0);
+    }
+}
+
+.ticker-item {
+    margin-right: 40px;
+}
+
+.ticker-item span.up {
+    color: var(--success-color);
+}
+
+.ticker-item span.down {
+    color: var(--danger-color);
+}
+
+/* Additions to style.css for new trade item layout */
+
+.trade-details {
+    display: flex;
+    gap: 8px;
+    font-size: 0.85rem;
+    margin-top: 2px;
+}
+
+.outcome {
+    font-weight: 700;
+}
+
+.price {
+    color: var(--text-secondary);
+}
+
+.wallet-address {
+    cursor: pointer;
+    font-family: var(--font-mono);
+    color: var(--text-secondary);
+    transition: color 0.2s;
+    margin-left: 8px;
+}
+
+.wallet-address:hover {
+    color: var(--accent-color);
+    text-decoration: underline;
+}
+
+.trade-amount-container {
+    text-align: right;
+}
+
+.time-ago {
+    font-size: 0.7rem;
+    color: var(--text-secondary);
+    margin-top: 4px;
+}
+
+/* Ensure market name doesn't overflow */
+.market-name {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    line-height: 1.2;
+}
+
+
+/* Link Styling */
+a.market-name {
+    text-decoration: none;
+    color: var(--text-primary);
+    transition: color 0.2s;
+}
+
+a.market-name:hover {
+    color: var(--accent-color);
+    text-decoration: underline;
+}
+
+a.username {
+    text-decoration: none;
+    color: var(--text-secondary);
+    transition: color 0.2s;
+}
+
+a.username:hover {
+    color: var(--text-primary);
+    text-decoration: underline;
+}
+
+
+/* Slider Styling */
+.slider-control {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    margin-bottom: 4px;
+}
+
+.slider-control label {
+    min-width: 80px;
+}
+
+.slider-control span {
+    color: var(--accent-color);
+    font-weight: 700;
+    font-family: var(--font-mono);
+}
+
+input[type=range] {
+    -webkit-appearance: none;
+    width: 100%;
+    background: transparent;
+    margin-left: 10px;
+}
+
+input[type=range]:focus {
+    outline: none;
+}
+
+input[type=range]::-webkit-slider-runnable-track {
+    width: 100%;
+    height: 6px;
+    cursor: pointer;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 3px;
+    transition: background 0.2s;
+}
+
+input[type=range]:hover::-webkit-slider-runnable-track {
+    background: rgba(255, 255, 255, 0.15);
+}
+
+input[type=range]::-webkit-slider-thumb {
+    height: 16px;
+    width: 16px;
+    border-radius: 50%;
+    background: var(--accent-color);
+    cursor: pointer;
+    -webkit-appearance: none;
+    margin-top: -5px;
+    box-shadow: 0 0 10px rgba(59, 130, 246, 0.5);
+    transition: transform 0.2s, background-color 0.2s, box-shadow 0.2s;
+}
+
+input[type=range]::-webkit-slider-thumb:hover {
+    transform: scale(1.2);
+    background: #fff;
+    box-shadow: 0 0 15px rgba(255, 255, 255, 0.8);
+}
+
+
+/* Ticker crypto price changes */
+.ticker-item .positive {
+    color: var(--success-color);
+}
+
+.ticker-item .negative {
+    color: var(--error-color);
+}

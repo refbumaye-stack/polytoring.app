@@ -1,0 +1,306 @@
+// Connect to backend API
+const API_URL = 'http://localhost:5000/api';
+
+let trades = [];
+let tradeCount = 0;
+let currentFilter = { type: 'all', amount: 100 };
+let searchQuery = '';
+let startTime = Date.now();
+let isDarkMode = localStorage.getItem('darkMode') === 'true';
+
+// Initialize
+function init() {
+    // Apply saved theme
+    if (isDarkMode) {
+        document.body.classList.add('dark-mode');
+    }
+
+    // Fetch initial trades
+    fetchTrades();
+
+    // Update trades every 5 seconds
+    setInterval(fetchTrades, 5000);
+
+    // Update UI
+    startClock();
+    startUptime();
+    setupFilters();
+    setupSearch();
+    setupThemeToggle();
+}
+
+// Fetch trades from backend
+async function fetchTrades() {
+    try {
+        const response = await fetch(`${API_URL}/trades`);
+        const data = await response.json();
+
+        if (data.success && data.trades) {
+            const oldCount = trades.length;
+            const newTrades = data.trades;
+
+            // Check for new trades
+            const hasNewTrades = newTrades.length > oldCount ||
+                (newTrades.length > 0 && trades.length > 0 &&
+                    newTrades[0].id !== trades[0].id);
+
+            trades = newTrades;
+            tradeCount = trades.length;
+
+            renderTrades(hasNewTrades);
+            updateTradeCount();
+
+            console.log(`Fetched ${trades.length} trades from Polymarket`);
+        }
+    } catch (error) {
+        console.error('Error fetching trades:', error);
+        showError('Failed to fetch trades. Make sure the backend server is running.');
+    }
+}
+
+// Show error message
+function showError(message) {
+    const tradeList = document.getElementById('trade-list');
+    if (tradeList.children.length === 0) {
+        tradeList.innerHTML = `
+            <div style="text-align: center; padding: 40px; color: #dc2626;">
+                <p style="font-size: 16px; font-weight: 600; margin-bottom: 8px;">⚠️ ${message}</p>
+                <p style="font-size: 14px; color: #6b7280;">Run: python server.py</p>
+            </div>
+        `;
+    }
+}
+
+// Format time
+function formatTime(date) {
+    const hours = String(date.getHours()).padStart(2, '0');
+    const minutes = String(date.getMinutes()).padStart(2, '0');
+    const seconds = String(date.getSeconds()).padStart(2, '0');
+    return `${hours}:${minutes}:${seconds}`;
+}
+
+// Render trades
+function renderTrades(hasNewTrades = false) {
+    const tradeList = document.getElementById('trade-list');
+
+    // Filter trades
+    let filteredTrades = trades.filter(trade => {
+        // Filter by amount
+        if (trade.amount < currentFilter.amount) {
+            return false;
+        }
+
+        // Filter by type (buy/sell)
+        if (currentFilter.type === 'buy' && trade.side !== 'BUY') {
+            return false;
+        }
+        if (currentFilter.type === 'sell' && trade.side !== 'SELL') {
+            return false;
+        }
+
+        // Filter by search query
+        if (searchQuery) {
+            const query = searchQuery.toLowerCase();
+            const matchesMarket = trade.market.toLowerCase().includes(query);
+            const matchesTrader = trade.trader.toLowerCase().includes(query);
+            const matchesAddress = trade.address.toLowerCase().includes(query);
+
+            if (!matchesMarket && !matchesTrader && !matchesAddress) {
+                return false;
+            }
+        }
+        function createTradeCard(trade, isNew) {
+            // Format trader name (use first part of address if no name)
+            const traderName = trade.trader.startsWith('0x')
+                ? `Trader ${trade.trader.slice(2, 8)}`
+                : trade.trader;
+
+            // Format address
+            const address = trade.address.startsWith('0x')
+                ? `${trade.address.slice(0, 6)}...${trade.address.slice(-4)}`
+                : trade.address;
+
+            // Get outcome display
+            const outcome = trade.outcome || 'Unknown';
+
+            // Polymarket URLs (fixed event URL)
+            const profileUrl = trade.address ? `https://polymarket.com/profile/${trade.address}` : '#';
+            const marketUrl = trade.slug ? `https://polymarket.com/event/${trade.slug}` : '#';
+
+            return `
+        <div class="trade-card ${isNew ? 'new-trade' : ''}">
+            <div class="trader-info">
+                <div class="trader-label">Trader</div>
+                <a href="${profileUrl}" target="_blank" rel="noopener noreferrer" class="trader-name trader-link">${traderName}</a>
+                <div class="trader-address" onclick="copyToClipboard('${trade.address}')" title="Click to copy">${address}</div>
+            </div>
+            
+            <div class="bet-info">
+                <div class="bet-label">Bet (Price)</div>
+                <div class="bet-value">
+                    <span class="bet-outcome ${trade.outcomeType}">${outcome}</span>
+                    <span class="bet-price">(${trade.price.toFixed(2)})</span>
+                </div>
+            </div>
+            
+            <div class="market-info">
+                <div class="market-label">Market</div>
+                <a href="${marketUrl}" target="_blank" rel="noopener noreferrer" class="market-title market-link">${trade.market}</a>
+            </div>
+            
+            <div class="amount-info">
+                <div class="amount-label">Amount</div>
+                <div class="amount-value">$${trade.amount.toLocaleString()}</div>
+            </div>
+            
+            <div class="time-info">
+                <div class="time-label">Time</div>
+                <div class="time-value">${trade.time}</div>
+            </div>
+        </div>
+    `;
+        }
+
+        // Copy to clipboard function
+        function copyToClipboard(text) {
+            if (!text) return;
+
+            navigator.clipboard.writeText(text).then(() => {
+                showCopyFeedback('Address copied!');
+            }).catch(err => {
+                console.error('Failed to copy:', err);
+                showCopyFeedback('Failed to copy', true);
+            });
+        }
+
+        // Show copy feedback
+        function showCopyFeedback(message, isError = false) {
+            const existing = document.querySelector('.copy-feedback');
+            if (existing) {
+                existing.remove();
+            }
+
+            const feedback = document.createElement('div');
+            feedback.className = 'copy-feedback' + (isError ? ' error' : '');
+            feedback.textContent = message;
+            document.body.appendChild(feedback);
+
+            setTimeout(() => feedback.classList.add('show'), 10);
+
+            setTimeout(() => {
+                feedback.classList.remove('show');
+                setTimeout(() => feedback.remove(), 300);
+            }, 2000);
+        }
+
+        // Update trade count (hide it)
+        function updateTradeCount() {
+            const tradeCountEl = document.getElementById('trade-count');
+            tradeCountEl.style.display = 'none';
+        }
+
+        // Start clock
+        function startClock() {
+            function updateClock() {
+                const now = new Date();
+                const timeString = formatTime(now);
+                document.getElementById('current-time').textContent = timeString;
+            }
+
+            updateClock();
+            setInterval(updateClock, 1000);
+        }
+
+        // Start uptime counter
+        function startUptime() {
+            function updateUptime() {
+                const elapsed = Date.now() - startTime;
+                const hours = Math.floor(elapsed / (1000 * 60 * 60));
+                const minutes = Math.floor((elapsed % (1000 * 60 * 60)) / (1000 * 60));
+
+                document.getElementById('uptime').textContent = `${hours}h ${minutes}m`;
+            }
+
+            updateUptime();
+            setInterval(updateUptime, 60000);
+        }
+
+        // Setup filter buttons
+        function setupFilters() {
+            const filterButtons = document.querySelectorAll('.filter-btn');
+
+            filterButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    const filter = button.dataset.filter;
+
+                    if (filter === 'all' || filter === 'buy' || filter === 'sell') {
+                        currentFilter.type = filter;
+
+                        filterButtons.forEach(btn => {
+                            if (btn.dataset.filter === 'all' || btn.dataset.filter === 'buy' || btn.dataset.filter === 'sell') {
+                                btn.classList.remove('active');
+                            }
+                        });
+                        button.classList.add('active');
+                    } else {
+                        currentFilter.amount = parseInt(filter);
+
+                        filterButtons.forEach(btn => {
+                            if (btn.classList.contains('filter-amount')) {
+                                btn.classList.remove('active');
+                            }
+                        });
+                        button.classList.add('active');
+                    }
+
+                    renderTrades();
+                    updateTradeCount();
+                });
+            });
+        }
+
+        // Setup search functionality
+        function setupSearch() {
+            const searchInput = document.querySelector('.search-bar input');
+
+            searchInput.addEventListener('input', (e) => {
+                searchQuery = e.target.value.trim();
+                renderTrades();
+            });
+
+            searchInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    searchInput.value = '';
+                    searchQuery = '';
+                    renderTrades();
+                }
+            });
+        }
+
+        // Setup theme toggle
+        function setupThemeToggle() {
+            const toggleBtn = document.getElementById('theme-toggle');
+
+            toggleBtn.addEventListener('click', () => {
+                isDarkMode = !isDarkMode;
+                document.body.classList.toggle('dark-mode');
+                localStorage.setItem('darkMode', isDarkMode);
+
+                // Update icon
+                updateThemeIcon();
+            });
+
+            // Set initial icon
+            updateThemeIcon();
+        }
+
+        // Update theme toggle icon
+        function updateThemeIcon() {
+            const toggleBtn = document.getElementById('theme-toggle');
+            toggleBtn.innerHTML = isDarkMode
+                ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>'
+                : '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>';
+        }
+
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', init);

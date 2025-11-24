@@ -1,0 +1,21 @@
+{
+  "proxyWallet": "0xcdd2fb3a4f058004d3dd65484b68043d02c8a1fd",
+  "side": "BUY",
+  "asset": "16034311523583571297737503317357836507598648968651009215626141823245151073446",
+  "conditionId": "0xf3b19678e235c8705f9436be9b55452825c5394b2f04bef0d312e5bb1a6e2cbc",
+  "size": 6.153845,
+  "price": 0.38999991062498324,
+  "timestamp": 1763980707,
+  "title": "Bitcoin Up or Down - November 24, 5AM ET",
+  "slug": "bitcoin-up-or-down-november-24-5am-et",
+  "icon": "https://polymarket-upload.s3.us-east-2.amazonaws.com/BTC+fullsize.png",
+  "eventSlug": "bitcoin-up-or-down-november-24-5am-et",
+  "outcome": "Up",
+  "outcomeIndex": 0,
+  "name": "",
+  "pseudonym": "",
+  "bio": "",
+  "profileImage": "",
+  "profileImageOptimized": "",
+  "transactionHash": "0x636349d4ce2fccca30b9b057be567d3cf9e127b7dd54e0962ea2c58fa4899baa"
+}

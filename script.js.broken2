@@ -1,0 +1,178 @@
+// State
+let trades = [];
+let rageBuysCache = new Map(); // Keep track of detected rage buys by market key
+let minTradeAmount = 500;
+let searchQuery = '';
+let lastTradeId = null;
+
+// Rage Buy Settings
+let rageTimeWindow = 5; // seconds
+let rageMinTraders = 10; // minimum unique traders
+
+// DOM Elements
+const tradesList = document.getElementById('big-trades-list');
+const rageList = document.getElementById('rage-buy-list');
+const filterBtns = document.querySelectorAll('.filter-btn');
+const searchInput = document.getElementById('trade-search');
+const tickerNews = document.querySelector('#ticker-news .ticker-content');
+const tickerCrypto = document.querySelector('#ticker-crypto .ticker-content');
+const tickerSports = document.querySelector('#ticker-sports .ticker-content');
+
+// Rage Buy Controls
+const rageTimeSlider = document.getElementById('rage-time');
+const rageTimeVal = document.getElementById('rage-time-val');
+const rageTradersSlider = document.getElementById('rage-traders');
+const rageTradersVal = document.getElementById('rage-traders-val');
+
+// Maximum rage buy items to keep in the list
+const MAX_RAGE_BUYS = 50;
+
+// Helper Functions
+function formatCurrency(amount) {
+    return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(amount);
+}
+
+function truncateWallet(wallet) {
+    if (!wallet) return 'Unknown';
+    return wallet.substring(0, 6) + '...' + wallet.substring(wallet.length - 4);
+}
+
+function copyToClipboard(text) {
+    navigator.clipboard.writeText(text).then(() => {
+        console.log('Copied:', text);
+    });
+}
+
+// Rendering
+function renderTradeItem(trade) {
+    const div = document.createElement('div');
+    div.className = 'trade-item';
+
+    // Determine color based on side
+    const sideClass = trade.side === 'BUY' ? 'buy' : 'sell';
+    const sideLabel = trade.side === 'BUY' ? 'BOUGHT' : 'SOLD';
+
+    // Links
+    const marketLink = trade.event_slug ? `https://polymarket.com/event/${trade.event_slug}` : '#';
+    const userLink = trade.wallet ? `https://polymarket.com/profile/${trade.wallet}` : '#';
+
+    div.innerHTML = `
+        <div class="trade-info">
+            <a href="${marketLink}" target="_blank" class="market-name" title="${trade.market}">${trade.market}</a>
+            <div class="trade-details">
+                <span class="outcome ${sideClass}">${sideLabel} ${trade.outcome}</span>
+                <span class="price">@ ${trade.price.toFixed(2)}¢</span>
+            </div>
+            <div class="user-info">
+                <a href="${userLink}" target="_blank" class="username">👤 @${trade.user}</a>
+                <span class="wallet-address" onclick="copyToClipboard('${trade.wallet}')" title="Click to copy">
+                    ${truncateWallet(trade.wallet)} 📋
+                </span>
+            </div>
+        </div>
+        <div class="trade-amount-container">
+            <div class="trade-amount ${sideClass}">
+                ${formatCurrency(trade.usd_value)}
+            </div>
+            <div class="time-ago">${new Date(trade.timestamp * 1000).toLocaleTimeString()}</div>
+        </div>
+    `;
+    return div;
+}
+
+function renderRageBuyItem(rageBuy) {
+    const div = document.createElement('div');
+    div.className = 'rage-item';
+    div.dataset.marketKey = rageBuy.id; // For later identification
+
+    const marketLink = rageBuy.event_slug ? `https://polymarket.com/event/${rageBuy.event_slug}` : '#';
+
+    div.innerHTML = `
+        <div class="trade-info">
+            <a href="${marketLink}" target="_blank" class="market-name" title="${rageBuy.market}">${rageBuy.market}</a>
+            <div class="trade-details" style="color: var(--success-color);">
+                <span>🔥 BUYING: ${rageBuy.outcome}</span>
+            </div>
+            <div class="user-info" style="font-size: 0.75rem;">
+                <span>First: ${new Date(rageBuy.first_trade).toLocaleTimeString()}</span>
+                <span>•</span>
+                <span>Last: ${new Date(rageBuy.last_trade).toLocaleTimeString()}</span>
+            </div>
+        </div>
+        <div class="trade-amount-container">
+            <div class="trade-amount buy">
+                ${rageBuy.trader_count} Traders
+            </div>
+            <div class="time-ago">${rageBuy.duration.toFixed(1)}s</div>
+        </div>
+    `;
+    return div;
+}
+
+async function fetchTrades() {
+    try {
+        const response = await fetch(`/api/trades?limit=100&min_value=${minTradeAmount}`);
+        const newTrades = await response.json();
+
+        // Filter by search query
+        const filtered = newTrades.filter(t => {
+            if (!searchQuery) return true;
+            const q = searchQuery.toLowerCase();
+            return (t.market && t.market.toLowerCase().includes(q)) ||
+                (t.user && t.user.toLowerCase().includes(q)) ||
+                (t.wallet && t.wallet.toLowerCase().includes(q));
+        });
+
+        // Update DOM intelligently
+        if (filtered.length > 0) {
+            const latestId = filtered[0].id;
+            if (latestId !== lastTradeId) {
+                lastTradeId = latestId;
+                tradesList.innerHTML = '';
+                filtered.slice(0, 50).forEach(trade => { // Limit display to 50
+                    tradesList.appendChild(renderTradeItem(trade));
+                });
+            }
+        }
+    } catch (error) {
+        console.error("Failed to fetch trades:", error);
+    }
+}
+filterBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+        filterBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        minTradeAmount = parseInt(btn.dataset.min);
+        lastTradeId = null; // Force refresh
+        fetchTrades();
+    });
+});
+
+searchInput.addEventListener('input', (e) => {
+    searchQuery = e.target.value;
+    lastTradeId = null; // Force refresh
+    fetchTrades();
+});
+
+// Rage Buy Slider Event Listeners
+rageTimeSlider.addEventListener('input', (e) => {
+    rageTimeWindow = parseInt(e.target.value);
+    rageTimeVal.textContent = rageTimeWindow;
+});
+
+rageTradersSlider.addEventListener('input', (e) => {
+    rageMinTraders = parseInt(e.target.value);
+    rageTradersVal.textContent = rageMinTraders;
+});
+
+// Polling
+setInterval(fetchTrades, 1000);
+setInterval(detectRageBuys, 3000); // Check for rage buys every 3s
+
+// Ticker updates
+const NEWS = ["Bitcoin hits $98k", "Polymarket volume record", "Election odds shift"];
+tickerNews.innerHTML = NEWS.map(n => `<span class="ticker-item">${n}</span>`).join('');
+
+// Initial fetch
+fetchTrades();
+detectRageBuys();

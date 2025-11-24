@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Polytoring</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <div class="app-container">
+        <header>
+            <h1>POLYTORING</h1>
+        </header>
+
+        <main class="grid-container">
+            <!-- Left Window: Big Trades -->
+            <div class="window-card" id="big-trades-window">
+                <div class="window-header">
+                    <div class="header-left">
+                        <h2>BIG TRADES 🔥🔥🔥</h2>
+                        <input type="text" id="trade-search" placeholder="Search user, wallet, market...">
+                    </div>
+                    <div class="controls">
+                        <div class="filter-buttons">
+                            <button class="filter-btn active" data-min="500">500+</button>
+                            <button class="filter-btn" data-min="2500">2.5k+</button>
+                            <button class="filter-btn" data-min="5000">5k+</button>
+                            <button class="filter-btn" data-min="10000">10k+</button>
+                        </div>
+                        <div class="filter-buttons side-filters">
+                            <button class="filter-btn active" data-side="ALL">ALL</button>
+                            <button class="filter-btn" data-side="BUY">BUY</button>
+                            <button class="filter-btn" data-side="SELL">SELL</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="window-content" id="big-trades-list">
+                    <!-- Trades will be injected here -->
+                </div>
+            </div>
+
+            <!-- Right Window: Rage Buy -->
+            <div class="window-card" id="rage-buy-window">
+                <div class="window-header">
+                    <h2>RAGE BUY 🏃🏃🏃</h2>
+                    <div class="controls">
+                        <div class="slider-control">
+                            <label>Time: <span id="rage-time-val">5</span>s</label>
+                            <input type="range" id="rage-time" min="3" max="59" value="5">
+                        </div>
+                        <div class="slider-control">
+                            <label>Traders: <span id="rage-traders-val">10</span>+</label>
+                            <input type="range" id="rage-traders" min="5" max="100" value="10">
+                        </div>
+                    </div>
+                </div>
+                <div class="window-content" id="rage-buy-list">
+                    <!-- Rage buys will be injected here -->
+                </div>
+            </div>
+        </main>
+
+        <footer class="news-ticker-container">
+            <div class="ticker-row" id="ticker-news">
+                <div class="ticker-label">BREAKING</div>
+                <div class="ticker-content-wrapper">
+                    <div class="ticker-content">Loading news...</div>
+                </div>
+            </div>
+            <div class="ticker-row" id="ticker-crypto">
+                <div class="ticker-label">CRYPTO</div>
+                <div class="ticker-content-wrapper">
+                    <div class="ticker-content">Loading prices...</div>
+                </div>
+            </div>
+        </footer>
+    </div>
+    <script src="script.js"></script>
+</body>
+
+</html>
